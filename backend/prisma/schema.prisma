@@ -1,0 +1,111 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id                Int                @id @default(autoincrement())
+  name              String
+  email             String             @unique
+  password          String
+  role              Role               @default(USER)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  favorites         Favorite[]
+  racePredictions   RacePrediction[]
+}
+
+model Team {
+  id             Int              @id @default(autoincrement())
+  name           String           @unique
+  country        String
+  foundationYear Int?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  drivers        Driver[]
+  teamStandings  TeamStanding[]
+}
+
+model Driver {
+  id             Int                 @id @default(autoincrement())
+  name           String
+  number         Int                 @unique
+  nationality    String
+  birthDate      DateTime?
+  teamId         Int
+  team           Team                @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  favorites      Favorite[]
+  driverStandings DriverStanding[]
+  fastestPredictions RacePrediction[] @relation("FastestDriver")
+}
+
+model Race {
+  id         Int              @id @default(autoincrement())
+  year       Int
+  round      Int
+  name       String
+  circuit    String
+  country    String
+  date       DateTime?
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  predictions RacePrediction[]
+
+  @@unique([year, round])
+}
+
+model RacePrediction {
+  id              Int      @id @default(autoincrement())
+  userId          Int
+  raceId          Int
+  positions       Json
+  fastestDriverId Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  race            Race     @relation(fields: [raceId], references: [id], onDelete: Cascade)
+  fastestDriver   Driver?  @relation("FastestDriver", fields: [fastestDriverId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, raceId])
+}
+
+model DriverStanding {
+  id       Int    @id @default(autoincrement())
+  year     Int
+  driverId Int
+  points   Float  @default(0)
+  driver   Driver @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@unique([year, driverId])
+}
+
+model TeamStanding {
+  id     Int   @id @default(autoincrement())
+  year   Int
+  teamId Int
+  points Float @default(0)
+  team   Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([year, teamId])
+}
+
+model Favorite {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  driverId  Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  driver    Driver   @relation(fields: [driverId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, driverId])
+}
