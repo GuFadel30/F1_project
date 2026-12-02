@@ -47,6 +47,7 @@ model Driver {
   favorites      Favorite[]
   driverStandings DriverStanding[]
   fastestPredictions RacePrediction[] @relation("FastestDriver")
+  fastestRaceResults RaceResult[] @relation("RaceFastestDriver")
 }
 
 model Race {
@@ -60,6 +61,7 @@ model Race {
   createdAt  DateTime         @default(now())
   updatedAt  DateTime         @updatedAt
   predictions RacePrediction[]
+  result     RaceResult?
 
   @@unique([year, round])
 }
@@ -77,6 +79,17 @@ model RacePrediction {
   fastestDriver   Driver?  @relation("FastestDriver", fields: [fastestDriverId], references: [id], onDelete: SetNull)
 
   @@unique([userId, raceId])
+}
+
+model RaceResult {
+  id              Int      @id @default(autoincrement())
+  raceId          Int      @unique
+  positions       Json
+  fastestDriverId Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  race            Race     @relation(fields: [raceId], references: [id], onDelete: Cascade)
+  fastestDriver   Driver?  @relation("RaceFastestDriver", fields: [fastestDriverId], references: [id], onDelete: SetNull)
 }
 
 model DriverStanding {
